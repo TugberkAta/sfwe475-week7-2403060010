@@ -24,7 +24,9 @@ export function NewTaskForm() {
         aria-invalid={!!state.errors.title}
         aria-describedby="title-error"
       />
-      <p id="title-error" className="error" aria-live="polite">{state.errors.title?.[0]}</p>
+      <p id="title-error" role="status" aria-live="polite" className="error">
+        {state.errors.title?.[0]}
+      </p>
       <label htmlFor="note">Note (optional)</label>
       <input
         id="note"
@@ -32,7 +34,9 @@ export function NewTaskForm() {
         aria-invalid={!!state.errors.note}
         aria-describedby="note-error"
       />
-      <p id="note-error" className="error" aria-live="polite">{state.errors.note?.[0]}</p>
+      <p id="note-error" role="status" aria-live="polite" className="error">
+        {state.errors.note?.[0]}
+      </p>
       <button>Add task</button>
     </form>
   );
