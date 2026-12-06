@@ -1,50 +1,31 @@
-# Task Board: Week 7 Lab Starter
+# Answers
 
-SFWE475 Advanced Web Programming. Chapter 7: Integration and Feature Polish.
+| # | Do this | You should see | Before | After fixes |
+|---|---------|----------------|--------|-------------|
+| 1 | Open http://localhost:3000/tasks with the Console open | The list of tasks, and no red errors in the Console | Fail: build error in `TaskCard.tsx`, the list does not render | List renders (Console: to confirm) |
+| 2 | Type Buy milk in the title field and press Add task | Buy milk appears in the list straight away | Fail: Buy milk only appears as plain text under the form, not as a card in the task list | Pass |
+| 3 | Press F5 to refresh | Buy milk is still in the list | Fail: Buy milk disappears, it was never saved to the store | Pass |
+| 4 | Leave the title empty and press Add task | A clear message appears next to the title field | Fail: nothing happens, no message appears | Pass |
+| 5 | Click a task title in the list | A detail page with the task name and a Back link | Fail: 404 page for every task | Detail page loads (browser: to confirm) |
+| 6 | Reload /tasks. Using only the keyboard: Tab to the title field, type a task, press Enter | The task is added, and every field and button showed a visible focus outline | Pass (first run after the fixes for tests 1 to 5) | Pass, no change needed |
 
-This Task Board is nearly working, but it has bugs. Your job in the lab is to find each one with the method from the lecture, not by guessing.
+## Test 1: the task list does not load
 
-## Run it
+- **Symptom:** `/tasks` shows a build error instead of the list. The Console says: "You're importing a component that needs useState. It only works in a Client Component but none of its parents are marked with "use client"".
+- **Boundary:** server to client.
+- **Cause:** `components/TaskCard.tsx` uses `useState` and `onClick`, which only work in a Client Component. The file had no `'use client'` directive, and it is imported by `app/tasks/page.tsx`, which is a Server Component, so Next.js treated it as a Server Component too.
+- **Fix:** added `'use client';` as the first line of `components/TaskCard.tsx`. The page itself stays a Server Component, so it can still read the store directly.
 
-You need Node.js 20 or newer.
+## Test 4: no message for an empty title
 
-```bash
-npm install
-npm run dev
-```
+- **Symptom:** pressing Add task with an empty title does nothing. No message appears.
+- **Boundary:** server to client (the validation result never reached the screen).
+- **Cause:** the original form stopped silently with `if (!title) return;`, so `createTask` never ran. The form also had no element to show the errors that `createTask` returns.
+- **Fix:** the form submits to `createTask` and reads the result with `useFormState`. `components/NewTaskForm.tsx` now shows `state.errors` under each field. Each message is linked to its field with `aria-describedby` and announced with `aria-live`.
 
-Open http://localhost:3000. Useful commands: `npm run typecheck` and `npm run build`.
+## Test 5: task links open a 404 page
 
-## The method
-
-1. Reproduce the bug on demand.
-2. Find the boundary: browser to server, input to schema, server to client, action to store, store to screen.
-3. Check both sides of that boundary.
-4. Fix the cause, not the symptom.
-5. Re-test with the smoke test.
-
-## Smoke test (do this first, and after every fix)
-
-1. Open /tasks: the list renders with no console errors.
-2. Add a valid task: it appears at once.
-3. Refresh the page: the task is still there.
-4. Submit an empty title: a clear error appears next to the field.
-5. Open a task by clicking its title: the detail page loads.
-6. Repeat the form steps using only the keyboard.
-
-## Tiers
-
-- **Core:** fix every bug the smoke test finds.
-- **Stretch:** make errors accessible (linked to the field and announced), add an empty state, and a loading state.
-- **Challenge:** disable the button while saving, and write a short note for each bug in `docs/bugs.md`: symptom, boundary, cause, fix.
-
-## Where things live
-
-| Idea | File |
-|---|---|
-| Zod schema and Task type | lib/schemas.ts |
-| In-memory store | lib/store.ts |
-| Server Action | app/tasks/actions.ts |
-| List page | app/tasks/page.tsx |
-| Detail page | app/tasks/[id]/page.tsx |
-| Form and card (client) | components/ |
+- **Symptom:** clicking any task title opens a 404 page.
+- **Boundary:** browser to server (the id in the URL to the store lookup).
+- **Cause:** `app/tasks/[id]/page.tsx` typed `params.id` as a number, but URL parameters are always strings. `store.get` compares ids with `===`, so `1 === '1'` is false, no task is found, and `notFound()` runs. The wrong type also hid the mistake from the typecheck.
+- **Fix:** typed `params.id` as a string and converted it with `Number(params.id)` before the lookup.
